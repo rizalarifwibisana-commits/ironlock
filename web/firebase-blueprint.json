@@ -49,6 +49,39 @@
         "updatedAt": { "type": "integer" }
       },
       "required": ["ownerId", "isLocked", "missedReason", "calorieTarget", "cityName", "blockedApps", "updatedAt"]
+    },
+    "HunterProfile": {
+      "title": "Hunter Profile",
+      "description": "Player's Solo Leveling character profile, class, goal bio, and dungeon XP.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "hunterName": { "type": "string", "maxLength": 60 },
+        "hunterClass": { "type": "string", "pattern": "^(SHADOW MONARCH|ASSASSIN|TANK|MAGE|FIGHTER)$", "maxLength": 24 },
+        "bio": { "type": "string", "maxLength": 200 },
+        "bonusXp": { "type": "integer" },
+        "dungeonsCleared": { "type": "integer" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["ownerId", "hunterName", "hunterClass", "bio", "bonusXp", "dungeonsCleared", "updatedAt"]
+    },
+    "DungeonGate": {
+      "title": "Dungeon Gate",
+      "description": "A timed Solo Leveling challenge dungeon with boss objective and XP reward.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 100 },
+        "rank": { "type": "string", "pattern": "^(E|D|C|B|A|S|RED)$", "maxLength": 8 },
+        "bossName": { "type": "string", "maxLength": 80 },
+        "objective": { "type": "string", "maxLength": 200 },
+        "durationMinutes": { "type": "integer" },
+        "xpReward": { "type": "integer" },
+        "status": { "type": "string", "pattern": "^(OPEN|IN_PROGRESS|CLEARED|FAILED)$", "maxLength": 16 },
+        "startedAt": { "type": "integer" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["ownerId", "title", "rank", "bossName", "objective", "durationMinutes", "xpReward", "status", "startedAt", "createdAt"]
     }
   },
   "firestore": {
@@ -63,6 +96,14 @@
     "/lockStates/{uid}": {
       "schema": "LockState",
       "description": "Per-user punishment lock status and preferences"
+    },
+    "/hunterProfiles/{uid}": {
+      "schema": "HunterProfile",
+      "description": "Per-user Solo Leveling character profile"
+    },
+    "/dungeons/{dungeonId}": {
+      "schema": "DungeonGate",
+      "description": "Per-user timed Dungeon Gates"
     }
   }
 }

@@ -4,11 +4,12 @@ rules_version = '2';
 // - Collection tasks (ID: auto): ownerId (string, immutable, <=128), dateKey (string YYYY-MM-DD, <=10), title (string, <=120), category (string, <=30), startMinute (int 0..1439), endMinute (int 0..1439), proofHint (string, <=200), status (PENDING|VERIFIED|MISSED), aiFeedback (string, <=400)
 // - Collection meals (ID: auto): ownerId (string, immutable, <=128), dateKey (string YYYY-MM-DD, <=10), mealType (string, <=30), name (string, <=120), calories (int 0..5000), proteinG (int 0..500), carbsG (int 0..1000), fatG (int 0..500), aiNotes (string, <=400), createdAt (int)
 // - Collection lockStates (ID: uid): ownerId (string, immutable, == uid), isLocked (bool), missedReason (string, <=240), calorieTarget (int 500..8000), cityName (string, <=60), blockedApps (string, <=1000), updatedAt (int)
+// - Collection hunterProfiles (ID: uid): ownerId (string, immutable, == uid), hunterName (string, <=60), hunterClass (SHADOW MONARCH|ASSASSIN|TANK|MAGE|FIGHTER), bio (string, <=200), bonusXp (int >=0), dungeonsCleared (int >=0), updatedAt (int)
+// - Collection dungeons (ID: auto): ownerId (string, immutable, <=128), title (string, <=100), rank (E|D|C|B|A|S|RED), bossName (string, <=80), objective (string, <=200), durationMinutes (int 5..1440), xpReward (int 50..2000), status (OPEN|IN_PROGRESS|CLEARED|FAILED), startedAt (int >=0), createdAt (int >0)
 //
 // Access Matrix:
-// - tasks: get/list/update/delete by owner (resource.data.ownerId == request.auth.uid); create by signed-in user (request.resource.data.ownerId == request.auth.uid)
-// - meals: get/list/update/delete by owner (resource.data.ownerId == request.auth.uid); create by signed-in user (request.resource.data.ownerId == request.auth.uid)
-// - lockStates/{uid}: get/list/create/update/delete by owner (request.auth.uid == uid && ownerId == request.auth.uid)
+// - tasks, meals, dungeons: get/list/update/delete by owner (resource.data.ownerId == request.auth.uid); create by signed-in user (request.resource.data.ownerId == request.auth.uid)
+// - lockStates/{uid}, hunterProfiles/{uid}: get/create/update/delete by owner (request.auth.uid == uid); list denied
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -69,6 +70,33 @@ service cloud.firestore {
         && data.updatedAt is int && data.updatedAt > 0;
     }
 
+    function isValidHunterProfile(data) {
+      return data.keys().hasAll(['ownerId', 'hunterName', 'hunterClass', 'bio', 'bonusXp', 'dungeonsCleared', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'hunterName', 'hunterClass', 'bio', 'bonusXp', 'dungeonsCleared', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.hunterName is string && data.hunterName.size() > 0 && data.hunterName.size() <= 60
+        && data.hunterClass is string && data.hunterClass.matches("^(SHADOW MONARCH|ASSASSIN|TANK|MAGE|FIGHTER)$")
+        && data.bio is string && data.bio.size() <= 200
+        && data.bonusXp is int && data.bonusXp >= 0 && data.bonusXp <= 1000000
+        && data.dungeonsCleared is int && data.dungeonsCleared >= 0 && data.dungeonsCleared <= 100000
+        && data.updatedAt is int && data.updatedAt > 0;
+    }
+
+    function isValidDungeon(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'rank', 'bossName', 'objective', 'durationMinutes', 'xpReward', 'status', 'startedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'rank', 'bossName', 'objective', 'durationMinutes', 'xpReward', 'status', 'startedAt', 'createdAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 100
+        && data.rank is string && data.rank.matches("^(E|D|C|B|A|S|RED)$")
+        && data.bossName is string && data.bossName.size() > 0 && data.bossName.size() <= 80
+        && data.objective is string && data.objective.size() > 0 && data.objective.size() <= 200
+        && data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 1440
+        && data.xpReward is int && data.xpReward >= 50 && data.xpReward <= 2000
+        && data.status is string && data.status.matches("^(OPEN|IN_PROGRESS|CLEARED|FAILED)$")
+        && data.startedAt is int && data.startedAt >= 0
+        && data.createdAt is int && data.createdAt > 0;
+    }
+
     match /tasks/{taskId} {
       allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated()
@@ -104,6 +132,31 @@ service cloud.firestore {
         && areImmutableFieldsUnchanged(['ownerId'])
         && isValidLockState(request.resource.data);
       allow delete: if isOwner(uid);
+    }
+
+    match /hunterProfiles/{uid} {
+      allow get: if isOwner(uid) && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if false;
+      allow create: if isOwner(uid)
+        && request.resource.data.ownerId == uid
+        && isValidHunterProfile(request.resource.data);
+      allow update: if isOwner(uid)
+        && resource.data.ownerId == uid
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidHunterProfile(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    match /dungeons/{dungeonId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidDungeon(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidDungeon(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
     }
 
     match /{document=**} {
