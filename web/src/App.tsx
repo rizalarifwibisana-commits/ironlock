@@ -53,7 +53,7 @@ import {
 import { DEFAULT_DUNGEONS } from './lib/dungeons';
 import { estimateMealFromPhoto, verifyTaskPhoto } from './lib/geminiVision';
 import { CameraModal } from './components/CameraModal';
-import { HUNTER_CLASSES, HunterAvatar, HunterClass } from './components/HunterAvatar';
+import { HUNTER_CLASSES, HunterAvatar, HunterCard3D, HunterClass } from './components/HunterAvatar';
 
 interface TaskDoc {
   id: string;
@@ -1211,18 +1211,16 @@ export default function App() {
           <div className="space-y-4">
             {/* Character Profile Card */}
             <form onSubmit={handleSaveProfile} className="system-panel rounded-xl p-4 space-y-4">
-              <div className="flex items-center gap-4">
-                <HunterAvatar hunterClass={hunterClassInput} size={82} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-xs tracking-widest text-violet-300">[ HUNTER PROFILE ]</p>
-                  <h2 className="text-xl font-extrabold text-white uppercase truncate">
-                    {hunterNameInput || 'HUNTER'}
-                  </h2>
-                  <p className="font-mono text-xs text-cyan-300">
-                    {hunterRank.rank} • LV.{level} • {profile?.dungeonsCleared ?? 0} DUNGEONS CLEARED
-                  </p>
-                </div>
-              </div>
+              <p className="text-center font-mono text-xs tracking-widest text-violet-300">
+                [ HUNTER CHARACTER PROFILE • DRAG / HOVER TO TILT ]
+              </p>
+              <HunterCard3D
+                hunterName={hunterNameInput || 'HUNTER'}
+                hunterClass={hunterClassInput}
+                rank={hunterRank.rank}
+                level={level}
+                dungeonsCleared={profile?.dungeonsCleared ?? 0}
+              />
 
               {/* 5-Stat Sheet */}
               <div className="grid grid-cols-5 gap-2 font-mono text-center">
