@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "ScheduleTask": {
+      "title": "Schedule Task",
+      "description": "A daily scheduled activity, workout, language block, or Sholat prayer window.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "title": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 30 },
+        "startMinute": { "type": "integer" },
+        "endMinute": { "type": "integer" },
+        "proofHint": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "pattern": "^(PENDING|VERIFIED|MISSED)$", "maxLength": 16 },
+        "aiFeedback": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["ownerId", "dateKey", "title", "category", "startMinute", "endMinute", "proofHint", "status", "aiFeedback"]
+    },
+    "MealLog": {
+      "title": "Meal Log",
+      "description": "A logged meal with calories and macronutrients.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "mealType": { "type": "string", "maxLength": 30 },
+        "name": { "type": "string", "maxLength": 120 },
+        "calories": { "type": "integer" },
+        "proteinG": { "type": "integer" },
+        "carbsG": { "type": "integer" },
+        "fatG": { "type": "integer" },
+        "aiNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["ownerId", "dateKey", "mealType", "name", "calories", "proteinG", "carbsG", "fatG", "aiNotes", "createdAt"]
+    },
+    "LockState": {
+      "title": "Lock State",
+      "description": "User's punishment lock status, calorie target, prayer city, and blocked apps list.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "isLocked": { "type": "boolean" },
+        "missedReason": { "type": "string", "maxLength": 240 },
+        "calorieTarget": { "type": "integer" },
+        "cityName": { "type": "string", "maxLength": 60 },
+        "blockedApps": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["ownerId", "isLocked", "missedReason", "calorieTarget", "cityName", "blockedApps", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/tasks/{taskId}": {
+      "schema": "ScheduleTask",
+      "description": "Per-user daily schedule tasks and Sholat windows"
+    },
+    "/meals/{mealId}": {
+      "schema": "MealLog",
+      "description": "Per-user daily meal and calorie logs"
+    },
+    "/lockStates/{uid}": {
+      "schema": "LockState",
+      "description": "Per-user punishment lock status and preferences"
+    }
+  }
+}

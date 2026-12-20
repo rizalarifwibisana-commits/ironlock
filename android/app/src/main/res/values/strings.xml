@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">IronLock</string>
+    <string name="accessibility_service_label">IronLock Punishment Blocker</string>
+    <string name="accessibility_service_description">Blocks distracting apps (Instagram, TikTok, Games) when a scheduled task, Sholat, or calorie goal is missed until photo proof is submitted.</string>
+</resources>
